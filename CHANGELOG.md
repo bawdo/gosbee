@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on a terminal. Releases under a week old are flagged, matching Dependabot's
   cooldown.
 
+### Changed
+
+- CodeQL runs from a `codeql.yml` workflow (advanced setup) instead of
+  default setup, which never analysed pull requests that Dependabot opened or
+  updated, so their required `Analyze (go)` check never arrived and they
+  could not merge. It analyses Go and the workflows with the
+  `security-extended` queries on every pull request, every push to `main` and
+  weekly. `scripts/repo-settings.sh harden` now turns default setup off.
+
 ## [v0.3.0] - 2026-11-01
 
 ### Added

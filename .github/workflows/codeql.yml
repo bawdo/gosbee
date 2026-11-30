@@ -1,0 +1,79 @@
+name: CodeQL
+
+# CodeQL advanced setup. It replaced default setup because default setup never
+# analysed pull requests whose event Dependabot triggered, so the required
+# Analyze (go) check never arrived and those pull requests stayed blocked.
+# Default setup must stay off (scripts/repo-settings.sh harden turns it off):
+# while it is on, GitHub rejects the uploads this workflow makes.
+#
+# The job names are a contract: the main ruleset requires "Analyze (go)", so
+# keep the job name and the go matrix entry as they are.
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ main ]
+  # No path filters: Analyze (go) is required, so it must report on every
+  # pull request.
+  pull_request:
+  workflow_dispatch:
+  # Weekly run so new queries in a CodeQL release reach unchanged code.
+  schedule:
+    - cron: '23 4 * * 1'
+
+# Cancel superseded runs on a pull request, never on main.
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Upload the results to code scanning. Granted explicitly so it also
+      # holds on Dependabot's pull requests, whose token is read-only unless
+      # the workflow asks for more.
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: go
+            build-mode: autobuild
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Autobuild needs the Go that go.mod asks for, not the runner image's.
+      # No cache: the build is small, and a cache is one more thing a pull
+      # request could poison.
+      - name: Set up Go
+        if: matrix.language == 'go'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          # Matches the extended suite default setup ran.
+          queries: security-extended
+
+      - name: Analyse
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: /language:${{ matrix.language }}

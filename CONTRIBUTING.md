@@ -474,8 +474,14 @@ these checks pass:
     (`stable`), both with the race detector, plus macOS on `stable`.
   - `Fuzz`: every fuzz target in turn (see [Fuzzing](#fuzzing)). Skipped on
     pull requests, pushes and release runs.
-- `Analyze (go)` (CodeQL), and CodeQL must report no alert at `error` severity
-  and no security alert at `high` or above.
+- `Analyze (go)`, the Go job of the `CodeQL` workflow (`codeql.yml`), and
+  CodeQL must report no alert at `error` severity and no security alert at
+  `high` or above. The workflow also runs `Analyze (actions)` over the
+  workflows themselves, both with the `security-extended` queries, on every
+  pull request, every push to `main` and weekly. It is CodeQL advanced setup:
+  default setup never analysed pull requests that Dependabot opened or
+  updated, so their required check never arrived. Default setup must stay
+  off, because GitHub rejects advanced setup's uploads while it is on.
 
 Coverage is measured and uploaded to Codecov by the separate `Coverage`
 workflow (`coverage.yml`), which is not a required check. It lives outside CI
@@ -513,7 +519,7 @@ scripts/repo-settings.sh show                 # print the current settings
   workflows use (it prints the list, read from their `uses:` lines, and
   refuses an action not pinned to a commit SHA), SHA pinning required, a
   read-only default token, fork approval for all external contributors,
-  CodeQL default setup with the `extended` suite, private vulnerability
+  CodeQL default setup turned off (see `codeql.yml`), private vulnerability
   reporting, immutable releases, and the `release` environment that the
   publish job runs in, deployable only from `v*` tags and `main`.
 

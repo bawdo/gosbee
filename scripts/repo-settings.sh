@@ -13,7 +13,8 @@
 #                                       admins can create v* tags
 #   scripts/repo-settings.sh harden     Actions allowlist and SHA pinning,
 #                                       read-only default token, fork
-#                                       approval, CodeQL extended, private
+#                                       approval, CodeQL default setup off
+#                                       (codeql.yml runs CodeQL), private
 #                                       vulnerability reporting, immutable
 #                                       releases, the release environment
 #   scripts/repo-settings.sh show       prints the current settings
@@ -123,8 +124,8 @@ rulesets() {
     # first write rather than between two rulesets.
     list "$R/rulesets" '.' >/dev/null
 
-    # CI OK fails unless every other CI job passed; Analyze (go) is CodeQL
-    # default setup. integration_id 15368 is the GitHub Actions app, so only
+    # CI OK fails unless every other CI job passed; Analyze (go) is the go
+    # job in codeql.yml. integration_id 15368 is the GitHub Actions app, so only
     # Actions can report either check.
     ruleset "Protect main" "$(jq -n '{
         name: "Protect main",
@@ -254,7 +255,9 @@ harden() {
     }')"
     write PUT "$R/actions/permissions/workflow" '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}'
     write PUT "$R/actions/permissions/fork-pr-contributor-approval" '{"approval_policy":"all_external_contributors"}'
-    write PATCH "$R/code-scanning/default-setup" '{"state":"configured","query_suite":"extended","languages":["actions","go"]}'
+    # codeql.yml runs CodeQL (advanced setup). Default setup must be off, or
+    # GitHub rejects that workflow's uploads.
+    write PATCH "$R/code-scanning/default-setup" '{"state":"not-configured"}'
     write PUT "$R/private-vulnerability-reporting"
     # Once published, a release's tag and assets cannot change.
     # publish-release.sh creates a draft, attaches the assets, then
@@ -308,7 +311,6 @@ show() {
     echo "default_workflow_permissions: $(get "$R/actions/permissions/workflow" '.default_workflow_permissions' unknown)"
     echo "fork_pr_approval: $(get "$R/actions/permissions/fork-pr-contributor-approval" '.approval_policy' unknown)"
     echo "code_scanning_default_setup: $(get "$R/code-scanning/default-setup" '.state' unknown)"
-    echo "code_scanning_query_suite: $(get "$R/code-scanning/default-setup" '.query_suite' unknown)"
     # GET answers 200 with enabled false when off, so both fall back to
     # disabled.
     echo "immutable_releases: $(get "$R/immutable-releases" "$onoff" disabled)"

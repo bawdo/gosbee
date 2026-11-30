@@ -309,7 +309,7 @@ body "$name" "$dir" PUT "$R/actions/permissions/selected-actions" '. == {
     "patterns_allowed":["codecov/codecov-action@*","golangci/golangci-lint-action@*"]}'
 body "$name" "$dir" PUT "$R/actions/permissions/workflow" '. == {"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}'
 body "$name" "$dir" PUT "$R/actions/permissions/fork-pr-contributor-approval" '. == {"approval_policy":"all_external_contributors"}'
-body "$name" "$dir" PATCH "$R/code-scanning/default-setup" '. == {"state":"configured","query_suite":"extended","languages":["actions","go"]}'
+body "$name" "$dir" PATCH "$R/code-scanning/default-setup" '. == {"state":"not-configured"}'
 body "$name" "$dir" PUT "$R/environments/release" '. == {
     "wait_timer":0,
     "reviewers":[],
